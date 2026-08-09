@@ -52,7 +52,10 @@ import glob
 import sys
 import copy
 import ctypes
-import winreg
+try:
+    import winreg
+except ImportError:
+    winreg = None
 from pathlib import Path
 
 
@@ -64,6 +67,8 @@ def get_system_theme():
     Detects Windows System Theme (Dark/Light).
     Returns 'light' or 'dark'.
     """
+    if winreg is None:
+        return "dark"
     try:
         registry = winreg.ConnectRegistry(None, winreg.HKEY_CURRENT_USER)
         key = winreg.OpenKey(registry, r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")
@@ -76,6 +81,8 @@ def apply_title_bar_theme(window, dark=True):
     """
     Forces Windows Title Bar to Dark (True) or Light (False) mode using DWM API.
     """
+    if os.name != 'nt':
+        return
     try:
         window.update_idletasks() # Ensure HWND is valid
         hwnd = ctypes.windll.user32.GetParent(window.winfo_id())
