@@ -1,0 +1,45 @@
+name: Build macOS App
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-mac:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller
+
+      - name: Download Mac FFmpeg
+        run: |
+          curl -L -o ffmpeg.zip https://evermeet.cx/ffmpeg/getrelease/zip
+          unzip ffmpeg.zip
+          chmod +x ffmpeg
+
+      - name: Build with PyInstaller
+        run: |
+          pyinstaller --noconfirm --windowed --add-binary "ffmpeg:." --name="ffmpeGC" ffmpeGC.py
+
+      - name: Zip the App Bundle
+        working-directory: dist
+        run: |
+          zip -r ffmpeGC_Mac.zip ffmpeGC.app
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: ffmpeGC_Mac
+          path: dist/ffmpeGC_Mac.zip
